@@ -8,7 +8,9 @@ export const site = {
   tagline: "Engineering what's next.",
   description:
     "COSMIDEX is an independent technology company engineering digital experiences, intelligent software, and products that move businesses forward.",
-  url: "https://cosmidex.com", // TODO: replace with production domain
+  // Production origin. Absolute URLs in metadata (og:image, canonical, sitemap)
+  // are built from it, so it must match the deployed domain.
+  url: "https://cosmidexstudio.com",
   email: "hello@cosmidex.com", // TODO: replace with real inbox
   nav: [
     { label: "Home", href: "/#top", id: "top" },
