@@ -51,7 +51,10 @@ export function Wordmark({ className = "", withMark = true }: Props) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {withMark && <Mark className="h-6 w-6 shrink-0" />}
-      <span className="font-display text-[15px] font-medium tracking-[0.22em]">COSMIDEX</span>
+      {/* Trim the text box to the capitals so centring lines up the letters, not
+          the font's ascender and descender space, with the mark. The trailing
+          -mr cancels the letter-spacing after the final X. */}
+      <span className="-mr-[0.22em] font-display text-[15px] leading-none font-medium tracking-[0.22em] [text-box:trim-both_cap_alphabetic]">COSMIDEX</span>
     </span>
   );
 }

@@ -108,13 +108,14 @@ function buildEnvironment(renderer: THREE.WebGLRenderer) {
   return target;
 }
 
-function buildCore() {
-  const geometry = new THREE.IcosahedronGeometry(1, 48);
+function buildCore(lite: boolean) {
+  const geometry = new THREE.IcosahedronGeometry(1, lite ? 28 : 48);
   const material = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color("#cfcbea"),
     metalness: 1,
     roughness: 0.16,
-    clearcoat: 1,
+    // Clearcoat is a second specular pass per pixel; phones skip it.
+    clearcoat: lite ? 0 : 1,
     clearcoatRoughness: 0.08,
     iridescence: 0.75,
     iridescenceIOR: 1.55,
@@ -292,13 +293,17 @@ function buildRing(radius: number, dashed: boolean) {
 }
 
 export function createHeroScene(canvas: HTMLCanvasElement, opts: SceneOptions): HeroSceneHandle {
+  // Phones and tablets: fewer pixels, no MSAA, lighter geometry. Their screens
+  // are dense enough that the difference is hard to see, and the GPU saving
+  // is what keeps scrolling smooth.
+  const lite = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !lite,
     alpha: true,
     powerPreference: "high-performance",
   });
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+  const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 1.75);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -317,7 +322,7 @@ export function createHeroScene(canvas: HTMLCanvasElement, opts: SceneOptions): 
   anchor.add(tilt);
   scene.add(anchor);
 
-  const { mesh: core, uniforms: coreUniforms } = buildCore();
+  const { mesh: core, uniforms: coreUniforms } = buildCore(lite);
   tilt.add(core);
 
   // Primary orbital plane: grid + particle disk + solid ring + satellite
@@ -326,7 +331,7 @@ export function createHeroScene(canvas: HTMLCanvasElement, opts: SceneOptions): 
   tilt.add(planeA);
   const grid = buildPolarGrid();
   planeA.add(grid);
-  const particles = buildParticles(window.innerWidth < 768 ? 900 : 1600, dpr);
+  const particles = buildParticles(lite ? 600 : 1600, dpr);
   planeA.add(particles);
   const ringA = buildRing(1.85, false);
   planeA.add(ringA);
@@ -353,7 +358,7 @@ export function createHeroScene(canvas: HTMLCanvasElement, opts: SceneOptions): 
     roughness: 0.1,
     envMapIntensity: 1.4,
   });
-  const satGeo = new THREE.SphereGeometry(1, 32, 32);
+  const satGeo = new THREE.SphereGeometry(1, lite ? 20 : 32, lite ? 20 : 32);
   const satA = new THREE.Mesh(satGeo, satMat);
   satA.scale.setScalar(0.085);
   planeA.add(satA);
