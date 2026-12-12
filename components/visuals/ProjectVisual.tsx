@@ -22,7 +22,7 @@ export function ProjectVisual({ id }: { id: VisualId }) {
 
 const move = "transition-transform duration-[1200ms] ease-out-expo";
 const glass =
-  "border border-white/10 bg-[rgba(17,19,32,0.72)] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl";
+  "border border-white/10 bg-[rgba(17,19,32,0.88)] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)]";
 
 /* ───────────────────────────── Halcyon — fintech ───────────────────────────── */
 function Halcyon() {
@@ -34,7 +34,7 @@ function Halcyon() {
   return (
     <>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_18%,#3b2d8f_0%,#171a29_45%,#090b12_80%)]" />
-      <div className="absolute -right-24 -top-40 h-[620px] w-[620px] rounded-full bg-[radial-gradient(circle_at_35%_35%,#c4b5fd,#7657f6_45%,transparent_70%)] opacity-50 blur-[50px]" />
+      <div className="absolute -right-24 -top-40 h-[620px] w-[620px] rounded-full bg-[radial-gradient(circle_at_40%_40%,rgba(196,181,253,0.85),rgba(118,87,246,0.55)_32%,rgba(118,87,246,0.18)_55%,transparent_72%)] opacity-60" />
       <div className="coord-grid absolute inset-0 opacity-40 [background-size:80px_80px]" />
 
       <div className="absolute inset-0 [perspective:2200px]">
@@ -115,7 +115,7 @@ function Halcyon() {
         </div>
       </div>
 
-      <div className="absolute bottom-[80px] left-[120px] flex items-center gap-3 rounded-full border border-white/10 bg-black/30 px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#c4b5fd] backdrop-blur">
+      <div className="absolute bottom-[80px] left-[120px] flex items-center gap-3 rounded-full border border-white/10 bg-[rgba(9,11,18,0.72)] px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#c4b5fd]">
         <span className="h-2 w-2 rounded-full bg-[#a5b4fc] shadow-[0_0_12px_#a5b4fc]" /> Live · 214 accounts synced
       </div>
     </>
@@ -146,7 +146,6 @@ function Meridian() {
             <stop offset="0" stopColor="#7657f6" />
             <stop offset="1" stopColor="#a5b4fc" />
           </linearGradient>
-          <filter id="mer-glow"><feGaussianBlur stdDeviation="6" /></filter>
         </defs>
         {routes.map(([a, b, bend], i) => {
           const [x1, y1] = nodes[a];
@@ -154,14 +153,13 @@ function Meridian() {
           const d = `M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + bend} ${x2} ${y2}`;
           return (
             <g key={i}>
-              <path d={d} stroke="url(#mer-route)" strokeWidth="6" fill="none" opacity="0.35" filter="url(#mer-glow)" />
+              <path d={d} stroke="url(#mer-route)" strokeWidth="16" strokeLinecap="round" fill="none" opacity="0.1" />
               <path
                 d={d}
                 stroke="url(#mer-route)"
                 strokeWidth="2.5"
                 fill="none"
                 strokeDasharray={i === 3 ? "10 10" : undefined}
-                className={i === 3 ? "animate-[dash_2s_linear_infinite]" : undefined}
               />
             </g>
           );
@@ -201,7 +199,7 @@ function Meridian() {
         </div>
       </div>
 
-      <div className="absolute bottom-[90px] right-[260px] flex items-center gap-3 rounded-full border border-white/10 bg-black/40 px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#a5b4fc] backdrop-blur">
+      <div className="absolute bottom-[90px] right-[260px] flex items-center gap-3 rounded-full border border-white/10 bg-[rgba(9,11,18,0.78)] px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#a5b4fc]">
         3 vehicles reassigned · 0 missed slots
       </div>
     </>
@@ -224,7 +222,7 @@ function Lumen() {
   return (
     <>
       <div className="absolute inset-0 bg-[linear-gradient(140deg,#231d57_0%,#141630_45%,#090b12_100%)]" />
-      <div className="absolute left-[40%] top-[10%] h-[700px] w-[700px] rounded-full bg-[#a5b4fc] opacity-[0.16] blur-[120px]" />
+      <div className="absolute left-[40%] top-[10%] h-[700px] w-[700px] rounded-full bg-[radial-gradient(circle,rgba(165,180,252,0.2),rgba(165,180,252,0.06)_45%,transparent_70%)]" />
       <svg viewBox="0 0 1600 1000" className="absolute inset-0 h-full w-full opacity-40">
         {[260, 360, 460].map((r) => (
           <circle key={r} cx="800" cy="520" r={r} fill="none" stroke="#a5b4fc" strokeOpacity="0.14" strokeDasharray="3 8" />
@@ -289,7 +287,7 @@ function Lumen() {
         </div>
       </Phone>
 
-      <div className="absolute bottom-[110px] left-[140px] flex items-center gap-3 rounded-full border border-white/10 bg-black/30 px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#c4b5fd] backdrop-blur">
+      <div className="absolute bottom-[110px] left-[140px] flex items-center gap-3 rounded-full border border-white/10 bg-[rgba(9,11,18,0.72)] px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#c4b5fd]">
         <span className="h-2 w-2 rounded-full bg-[#c4b5fd]" /> On-device · Private by design
       </div>
     </>
@@ -349,7 +347,7 @@ function Atlas() {
         </div>
       </div>
 
-      <div className="absolute bottom-[110px] left-[150px] flex items-center gap-3 rounded-full border border-white/10 bg-black/40 px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#a5b4fc] backdrop-blur">
+      <div className="absolute bottom-[110px] left-[150px] flex items-center gap-3 rounded-full border border-white/10 bg-[rgba(9,11,18,0.78)] px-5 py-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-[#a5b4fc]">
         <span className="h-2 w-2 rounded-full bg-[#a5b4fc]" /> Permission-aware retrieval
       </div>
     </>
