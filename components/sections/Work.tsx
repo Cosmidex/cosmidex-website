@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { motion, useInView, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { projects, type Project } from "@/lib/projects";
+import { usePrefersReducedMotion } from "@/lib/hooks";
 import { Cover, ServiceTags, ViewLink, WorkHeading, linkLabel } from "./work/parts";
 
 // Lines the first card up with the page's container edge
@@ -16,7 +17,8 @@ type Geo = { lefts: number[]; step: number };
  * Selected work: the projects pass one by one through a focus point.
  * Desktop: the row pins and scrolling down carries it sideways. The project in focus
  * grows to full size, its details appear, its name fills the backdrop and the light
- * shifts to its accent. Phones and tablets: a swipeable row with the same focus states.
+ * shifts to its accent. Phones and tablets: a swipeable row with arrows, a progress bar
+ * and a one-time nudge so it's clear the row moves; each card carries its own name.
  */
 export function Work() {
   const outerRef = useRef<HTMLDivElement>(null);
@@ -25,6 +27,10 @@ export function Work() {
   const [geo, setGeo] = useState<Geo>({ lefts: [], step: 1 });
   const [desktop, setDesktop] = useState(false);
   const [active, setActive] = useState(0);
+  const [ends, setEnds] = useState({ start: true, end: false });
+  const settle = useRef<number | undefined>(undefined);
+  const reduced = usePrefersReducedMotion();
+  const rowSeen = useInView(scrollerRef, { once: true, amount: 0.6 });
   const n = projects.length;
 
   // Card positions on the row; on desktop the row travels until the last project reaches focus
@@ -61,12 +67,22 @@ export function Work() {
     const i = Math.min(n - 1, Math.max(0, Math.round(v)));
     if (i !== active) setActive(i);
   });
+  // Phones: arrows update at once; the focused card only changes once the swipe settles
   const onSwipe = () => {
     const s = scrollerRef.current;
     if (!s || dist) return;
-    if (s.scrollLeft + s.clientWidth >= s.scrollWidth - 4) return setActive(n - 1);
-    const i = Math.min(n - 1, Math.max(0, Math.round(s.scrollLeft / geo.step)));
-    if (i !== active) setActive(i);
+    const end = s.scrollLeft + s.clientWidth >= s.scrollWidth - 4;
+    setEnds({ start: s.scrollLeft <= 4, end });
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      setActive(end ? n - 1 : Math.min(n - 1, Math.max(0, Math.round(s.scrollLeft / geo.step))));
+    }, 120);
+  };
+  const go = (dir: 1 | -1) => {
+    const s = scrollerRef.current;
+    if (!s) return;
+    const i = Math.round(s.scrollLeft / geo.step) + dir;
+    s.scrollTo({ left: Math.max(0, i * geo.step), behavior: reduced ? "auto" : "smooth" });
   };
 
   return (
@@ -108,13 +124,13 @@ export function Work() {
             {/* The project's name, outlined, behind the row */}
             <div
               aria-hidden="true"
-              className="container-x pointer-events-none relative h-[4.5rem] lg:absolute lg:inset-x-0 lg:top-[clamp(0.5rem,3vh,2rem)] lg:h-[clamp(7rem,15vw,15rem)]"
+              className="container-x pointer-events-none absolute inset-x-0 hidden lg:block lg:top-[clamp(0.5rem,3vh,2rem)] lg:h-[clamp(7rem,15vw,15rem)]"
             >
               <div className="relative h-full">
                 {projects.map((x, i) => (
                   <span
                     key={x.slug}
-                    className={`absolute left-0 top-0 font-display text-[4.25rem] leading-none tracking-[-0.05em] text-transparent transition-[opacity,transform] duration-700 ease-out-expo lg:text-[clamp(7rem,15vw,15rem)] ${
+                    className={`absolute left-0 top-0 font-display text-[clamp(7rem,15vw,15rem)] leading-none tracking-[-0.05em] text-transparent transition-[opacity,transform] duration-700 ease-out-expo ${
                       i === active ? "translate-y-0 opacity-75" : i < active ? "-translate-y-4 opacity-0" : "translate-y-6 opacity-0"
                     }`}
                     style={{ WebkitTextStroke: `1.5px ${x.accent}` }}
@@ -128,8 +144,13 @@ export function Work() {
             <div
               ref={scrollerRef}
               onScroll={onSwipe}
-              className="relative mt-4 snap-x snap-mandatory scroll-pl-5 overflow-x-auto pb-2 [scrollbar-width:none] md:scroll-pl-10 lg:mt-[clamp(5rem,17vh,10rem)] lg:snap-none lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden"
+              className="relative snap-x snap-mandatory scroll-pl-5 overflow-x-auto pb-2 [scrollbar-width:none] md:scroll-pl-10 lg:mt-[clamp(5rem,17vh,10rem)] lg:snap-none lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden"
             >
+              <motion.div
+                className="w-max"
+                animate={rowSeen && !desktop && !reduced ? { x: [0, -72, 0] } : undefined}
+                transition={{ duration: 1.3, delay: 0.4, ease: [0.45, 0, 0.2, 1] }}
+              >
               <motion.div
                 ref={stripRef}
                 style={{ x }}
@@ -161,20 +182,37 @@ export function Work() {
                   </a>
                 </div>
               </motion.div>
+              </motion.div>
             </div>
           </div>
 
-          {/* Phones and tablets: progress and swipe hint */}
-          <div className="container-x relative mt-8 flex items-center gap-6 lg:hidden">
-            <div className="relative h-px flex-1 bg-line">
-              <span
-                className="absolute inset-y-0 left-0 bg-gradient-to-r from-violet to-peri transition-[width] duration-700 ease-out-expo"
-                style={{ width: `${((active + 1) / n) * 100}%` }}
-              />
+          {/* Phones and tablets: where you are, and arrows to move */}
+          <div className="container-x relative mt-8 flex items-center gap-5 lg:hidden">
+            <div className="flex flex-1 items-center gap-1.5" aria-hidden="true">
+              {projects.map((x, i) => (
+                <span
+                  key={x.slug}
+                  className={`h-[3px] rounded-full transition-all duration-500 ease-out-expo ${
+                    i === active ? "w-10 bg-gradient-to-r from-violet to-peri" : "w-4 bg-line-2"
+                  }`}
+                />
+              ))}
             </div>
-            <span className="label-mono flex items-center gap-2 text-dim">
-              Swipe <ArrowRight className="h-3.5 w-3.5" />
-            </span>
+            <span className="label-mono hidden text-dim sm:block">Swipe</span>
+            <div className="flex gap-2">
+              {([-1, 1] as const).map((dir) => (
+                <button
+                  key={dir}
+                  type="button"
+                  onClick={() => go(dir)}
+                  disabled={dir < 0 ? ends.start : ends.end}
+                  aria-label={dir < 0 ? "Previous project" : "Next project"}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-line-2 text-ink transition-colors active:bg-ink/10 disabled:opacity-30"
+                >
+                  {dir < 0 ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -206,11 +244,19 @@ function FocusCard({
     <motion.article
       data-card
       style={desktop ? { scale, opacity, transformOrigin: "0% 40%" } : undefined}
-      className={`w-[86vw] shrink-0 snap-start md:w-[72vw] lg:w-[min(52vw,calc((100vh-28rem)*1.6))] ${
+      className={`w-[80vw] shrink-0 snap-start md:w-[64vw] lg:w-[min(52vw,calc((100vh-28rem)*1.6))] ${
         desktop ? "" : `transition-opacity duration-700 ${focused ? "opacity-100" : "opacity-50"}`
       }`}
     >
       <Link href={`/work/${p.slug}`} className="group block" aria-label={linkLabel(p)}>
+        {/* Phones and tablets: the name travels with its card */}
+        <span
+          aria-hidden="true"
+          className="mb-4 block font-display text-[clamp(3rem,13vw,5rem)] leading-none tracking-[-0.05em] text-transparent lg:hidden"
+          style={{ WebkitTextStroke: `1.5px ${p.accent}` }}
+        >
+          {p.name}
+        </span>
         <Cover project={p} index={index} driftX={desktop ? driftX : undefined} className="aspect-[4/3] sm:aspect-[16/10]" />
 
         {/* Details appear for the project in focus */}
@@ -219,11 +265,11 @@ function FocusCard({
             focused ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0 max-lg:translate-y-0 max-lg:opacity-60"
           }`}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-lg:sr-only">
             <h3 className="font-display text-3xl tracking-tight text-ink">{p.name}</h3>
             <span className="label-mono rounded-full border border-line px-2.5 py-1.5 text-dim">{p.year}</span>
           </div>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-mute lg:line-clamp-2">{p.summary}</p>
+          <p className="lg:mt-3 max-w-2xl text-[15px] leading-relaxed text-mute lg:line-clamp-2">{p.summary}</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
             <ServiceTags project={p} />
             <ViewLink />
